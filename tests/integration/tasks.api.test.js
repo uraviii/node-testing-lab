@@ -27,28 +27,30 @@ beforeEach(async () => {
 });
 
 describe("POST /tasks (integracion con PostgreSQL real)", () => {
+    
+    test("crea una tarea y queda guardada en la base de datos", async () => {
 
-  test("crea una tarea y queda guardada en la base de datos", async () => {
+        // 1. ACTUAR: peticion HTTP contra la app en memoria.
+        const res = await request(app)
+        .post("/tasks")
+        .send({ title: "Estudiar para el examen", priority: "alta" });
 
-    // 1. ACTUAR: peticion HTTP contra la app en memoria.
-    const res = await request(app)
-      .post("/tasks")
-      .send({ title: "Estudiar para el examen" });
+        // 2. VERIFICAR LA RESPUESTA HTTP.
+        expect(res.status).toBe(201);
+        expect(res.body.title).toBe("Estudiar para el examen");
+        expect(res.body.priority).toBe("alta");
 
-    // 2. VERIFICAR LA RESPUESTA HTTP.
-    expect(res.status).toBe(201);
-    expect(res.body.title).toBe("Estudiar para el examen");
-
-    // 3. VERIFICAR CONTRA LA BASE DE DATOS REAL.
-    // Esto es lo que distingue a una prueba de integracion:
-    // no confiamos solo en la respuesta de la API.
-    const { rows } = await pool.query(
+        // 3. VERIFICAR CONTRA LA BASE DE DATOS REAL.
+        // Esto es lo que distingue a una prueba de integracion:
+        // no confiamos solo en la respuesta de la API.
+        const { rows } = await pool.query(
         "SELECT * FROM tasks WHERE id = $1",
         [res.body.id]
-    );
-    expect(rows).toHaveLength(1);
-    expect(rows[0].title).toBe("Estudiar para el examen");
-  });
+        );
+        expect(rows).toHaveLength(1);
+        expect(rows[0].title).toBe("Estudiar para el examen");
+        expect(rows[0].priority).toBe("alta");
+    });
 });
 
 test("responde 400 si falta el titulo y no inserta nada", async () => {
@@ -84,9 +86,9 @@ test("PUT /tasks/:id actualiza el estado en la base de datos", async () => {
         [creada.body.id]
     );
     expect(rows[0].done).toBe(true);
-    });
+});
 
-    test("DELETE /tasks/:id elimina la fila de la base de datos", async () => {
+test("DELETE /tasks/:id elimina la fila de la base de datos", async () => {
     const creada = await request(app)
         .post("/tasks")
         .send({ title: "Tarea temporal" });
@@ -136,4 +138,31 @@ test("GET /tasks devuelve exactamente tres tareas ordenadas por id ascendente", 
     expect(response.body[0].title).toBe("Tarea 1");
     expect(response.body[1].title).toBe("Tarea 2");
     expect(response.body[2].title).toBe("Tarea 3");
+
+    expect(response.body[0].priority).toBe("media");
+    expect(response.body[1].priority).toBe("media");
+    expect(response.body[2].priority).toBe("media");
+
+});
+
+test("guarda la prioridad en la base de datos", async () => {
+
+  const response = await request(app)
+    .post("/tasks")
+    .send({
+      title: "Segreg",
+      priority: "alta"
+    });
+
+  expect(response.status).toBe(201);
+  expect(response.body.priority).toBe("alta");
+
+  const { rows } = await pool.query(
+    "SELECT priority FROM tasks WHERE id = $1",
+    [response.body.id]
+  );
+
+  expect(rows).toHaveLength(1);
+  expect(rows[0].priority).toBe("alta");
+
 });

@@ -18,12 +18,16 @@ describe("Flujo completo de una tarea (E2E)", () => {
         const resCrear = await fetch(`${BASE_URL}/tasks`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ title: "Preparar la practica" }),
+            body: JSON.stringify({
+                title: "Preparar la practica",
+                priority: "alta"
+            }),
         });
             expect(resCrear.status).toBe(201);
 
             const tarea = await resCrear.json();
             const id = tarea.id;
+            expect(tarea.priority).toBe("alta");
 
         // ---- PASO 2: CONSULTAR ----
         const resConsultar = await fetch(`${BASE_URL}/tasks/${id}`);
@@ -31,6 +35,7 @@ describe("Flujo completo de una tarea (E2E)", () => {
 
         const consultada = await resConsultar.json();
         expect(consultada.done).toBe(false);
+        expect(consultada.priority).toBe("alta");
 
         // ---- PASO 3: COMPLETAR ----
         const resCompletar = await fetch(`${BASE_URL}/tasks/${id}`, {
@@ -104,4 +109,26 @@ test("GET /tasks devuelve un arreglo y el Content-Type es application/json (E2E)
     // Parseamos el JSON y verificamos que sea un arreglo
     const body = await res.json();
     expect(Array.isArray(body)).toBe(true);
+});
+
+test("POST /tasks crea una tarea con prioridad alta (E2E)", async () => {
+
+    const response = await fetch(`${BASE_URL}/tasks`, {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+            title: "Preparar la práctica",
+            priority: "alta"
+        })
+    });
+
+    expect(response.status).toBe(201);
+
+    const task = await response.json();
+
+    expect(task.title).toBe("Preparar la práctica");
+    expect(task.priority).toBe("alta");
+
 });
